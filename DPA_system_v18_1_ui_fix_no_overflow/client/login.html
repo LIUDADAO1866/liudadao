@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>客户端登录 - DPA</title>
+  <link rel="stylesheet" href="../assets/app.css" />
+  <script src="../logic/core.js"></script>
+  <script src="../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div style="font-weight:800">DPA 客户端</div>
+        <div class="muted" style="font-size:12px">学生端 / 教学端 / 家长端（无任何后台入口）</div>
+      </div>
+    </div>
+    <div class="row" style="gap:10px">
+      <label class="muted" style="font-size:12px">主题</label>
+      <select class="input" data-theme-sel style="width:120px">
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" style="grid-template-columns:1.2fr .8fr;gap:16px">
+    <section class="card">
+      <h2 style="margin:0 0 10px">登录客户端</h2>
+      <p class="muted" style="margin:0 0 16px;line-height:1.6">这里仅包含常用基础功能。<b>客户端页面内不提供任何跳转到管理端/管理客户端的按钮</b>。</p>
+
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="pill" id="tabPwd" style="cursor:pointer">账号密码</div>
+        <div class="pill" id="tabPhone" style="cursor:pointer">手机号验证码</div>
+        <div class="pill" id="tabGuest" style="cursor:pointer">游客体验</div>
+      </div>
+
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <label class="muted" style="width:72px">角色</label>
+        <select class="input" id="role" style="max-width:220px">
+          <option value="student">学生端</option>
+          <option value="teacher">教学端</option>
+          <option value="parent">家长端</option>
+        </select>
+        <span class="muted" style="font-size:12px">（同一账号也可以注册不同角色）</span>
+      </div>
+
+      <div id="panePwd">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label class="muted" style="font-size:12px">用户名</label>
+            <input class="input" id="username" placeholder="例如：vivian" />
+          </div>
+          <div>
+            <label class="muted" style="font-size:12px">密码</label>
+            <input class="input" id="password" type="password" placeholder="请输入密码" />
+          </div>
+        </div>
+        <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="btnLogin">登录</button>
+          <button class="btn ghost" id="btnReg" type="button">注册账号</button>
+          <button class="btn ghost" id="btnClear">清除登录态</button>
+        </div>
+      </div>
+
+      <div id="panePhone" style="display:none">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label class="muted" style="font-size:12px">手机号</label>
+            <input class="input" id="phone" placeholder="输入手机号" />
+          </div>
+          <div>
+            <label class="muted" style="font-size:12px">验证码</label>
+            <div class="row" style="gap:10px">
+              <input class="input" id="otp" placeholder="6位" />
+              <button class="btn ghost" id="btnSend">获取</button>
+            </div>
+          </div>
+        </div>
+        <p class="muted" style="margin:10px 0 0">离线演示：验证码会在页面上显示（后续接后端短信即可）。</p>
+        <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="btnPhoneLogin">登录</button>
+          <button class="btn ghost" id="btnReg2" type="button">注册账号</button>
+        </div>
+      </div>
+
+      <div id="paneGuest" style="display:none">
+        <p class="muted" style="margin:0 0 12px;line-height:1.6">无需账号，直接进入学生端体验部分功能（数据存在本浏览器）。</p>
+        <button class="btn" id="btnGuest">进入游客模式</button>
+      </div>
+
+      <div class="toast" id="toast" style="display:none"></div>
+
+      <!-- 简易注册弹窗（同页，不新增页面） -->
+      <div id="regModal" class="modal" style="display:none">
+        <div class="modal-card">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+            <h3 style="margin:0">注册账号</h3>
+            <button class="btn ghost" id="regClose" type="button">关闭</button>
+          </div>
+          <p class="muted" style="margin:8px 0 12px;line-height:1.6">
+            这是客户端账号注册（学生/教学/家长）。不会显示任何后台入口。
+          </p>
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <label class="muted" style="font-size:12px">用户名</label>
+              <input class="input" id="regUser" placeholder="例如：vivian" />
+            </div>
+            <div>
+              <label class="muted" style="font-size:12px">密码</label>
+              <input class="input" id="regPass" type="password" placeholder="设置登录密码" />
+            </div>
+          </div>
+          <div id="inviteWrap" style="display:none;margin-top:12px">
+            <label class="muted" style="font-size:12px">班级邀请码（学生必填）</label>
+            <input class="input" id="regInvite" placeholder="例如：A1B2C3" />
+          </div>
+          <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" id="regDo" type="button">确认注册</button>
+            <span class="muted" style="font-size:12px">角色将使用当前选择的角色</span>
+          </div>
+          <div class="muted" id="regMsg" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h3 style="margin:0 0 10px">三口（客户端入口）</h3>
+      <ul class="muted" style="margin:0;line-height:1.8;padding-left:18px">
+        <li><b>账号口：</b>用户名 + 密码</li>
+        <li><b>手机号口：</b>手机号 + 验证码</li>
+        <li><b>游客口：</b>快速体验（学生端）</li>
+      </ul>
+      <hr class="sep" />
+      <h3 style="margin:0 0 10px">提示</h3>
+      <p class="muted" style="margin:0;line-height:1.7">管理端/管理客户端是隐藏网页，不在客户端出现任何入口。
+      如需进入管理体系，请联系系统管理员获取专用入口与授权。</p>
+    </aside>
+  </div>
+</main>
+
+<script>
+  const toast = (msg, ok=true) => {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.style.borderColor = ok ? 'rgba(34,197,94,.35)' : 'rgba(239,68,68,.35)';
+    el.style.background = ok ? 'rgba(34,197,94,.08)' : 'rgba(239,68,68,.08)';
+    setTimeout(()=>el.style.display='none', 2200);
+  };
+
+  const show = (pane) => {
+    document.getElementById('panePwd').style.display = pane==='pwd'?'block':'none';
+    document.getElementById('panePhone').style.display = pane==='phone'?'block':'none';
+    document.getElementById('paneGuest').style.display = pane==='guest'?'block':'none';
+    document.getElementById('tabPwd').classList.toggle('active', pane==='pwd');
+    document.getElementById('tabPhone').classList.toggle('active', pane==='phone');
+    document.getElementById('tabGuest').classList.toggle('active', pane==='guest');
+  };
+  tabPwd.onclick = ()=>show('pwd');
+  tabPhone.onclick = ()=>show('phone');
+  tabGuest.onclick = ()=>show('guest');
+  show('pwd');
+
+  const goRoleHome = (role) => {
+    if(role==='teacher') location.href = 'teacher/home.html';
+    else if(role==='parent') location.href = 'parent/home.html';
+    else location.href = 'student/home.html';
+  };
+
+  btnClear.onclick = ()=>{ DPA.clearSession(); toast('已清除登录态'); };
+
+  // 同页注册（不新增页面）
+  const regModal = document.getElementById('regModal');
+  const regMsg = document.getElementById('regMsg');
+  btnReg.onclick = ()=>{ regMsg.textContent=''; regModal.style.display='block'; };
+  btnReg2 && (btnReg2.onclick = btnReg.onclick);
+  const refreshInvite = ()=>{
+    const role = document.getElementById('role').value;
+    document.getElementById('inviteWrap').style.display = (role==='student') ? 'block' : 'none';
+  };
+  document.getElementById('role').addEventListener('change', refreshInvite);
+  refreshInvite();
+  regClose.onclick = ()=>{ regModal.style.display='none'; };
+  regModal.onclick = (e)=>{ if(e.target===regModal) regModal.style.display='none'; };
+  regDo.onclick = async ()=>{
+    const role = document.getElementById('role').value;
+    const username = document.getElementById('regUser').value.trim();
+    const password = document.getElementById('regPass').value;
+    const invite = (document.getElementById('regInvite')?.value || '').trim();
+    if(role==='student' && !invite){ regMsg.textContent='学生注册必须填写班级邀请码'; regMsg.style.color='#ef4444'; return; }
+    const r = await DPA.registerUser({ username, password, role });
+    if(r.ok && role==='student'){
+      const j = DPA.classJoin({ studentId: r.user.id, code: invite });
+      if(!j.ok){
+        const db = DPA.readDB();
+        db.users = (db.users||[]).filter(u=>u.id!==r.user.id);
+        DPA.writeDB(db);
+        regMsg.textContent = j.msg || '邀请码无效'; regMsg.style.color='#ef4444'; return;
+      }
+    }
+    if(!r.ok){ regMsg.textContent = r.msg || '注册失败'; regMsg.style.color='#ef4444'; return; }
+    regMsg.textContent = '注册成功，请使用新账号登录'; regMsg.style.color='var(--muted)';
+    document.getElementById('username').value = username;
+    document.getElementById('password').value = '';
+    regModal.style.display='none';
+    toast('注册成功');
+  };
+
+  btnLogin.onclick = async ()=>{
+    const role = document.getElementById('role').value;
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    if(!username || !password) return toast('请输入用户名和密码', false);
+
+    // 隐藏验证方式：在客户端登录框输入“终端账号”即可直接进入管理端（省一步）
+    // 注意：客户端界面不展示任何后台入口，只在输入正确凭据时触发跳转。
+    if(username === 'Liuchenxuan' && password.trim() === 'Liu251769') {
+      // 写入终端授权（同标签页有效）
+      DPA.terminalSetAuthed(true);
+      // 建立 admin 会话（与终端登录页一致）
+      await DPA.ensureAdminHash();
+      const db = DPA.readDB();
+      const admin = db.users.find(x=>x.username==='admin' && x.role==='admin') || DPA.upsertUser({username:'admin', role:'admin'});
+      DPA.setSession({userId: admin.id, username: admin.username, role: 'admin', at: new Date().toISOString(), via:'client-hidden'});
+      toast('登录成功');
+      location.href = '../admin/panel.html';
+      return;
+    }
+
+    const r = await DPA.loginPassword({username, password, roleHint: role});
+    if(!r.ok) return toast(r.msg||'登录失败', false);
+    DPA.recentAccountsAdd(username);
+    toast('登录成功');
+    goRoleHome(r.session.role);
+  };
+
+  // 离线验证码
+  let currentOtp = "";
+  btnSend.onclick = ()=>{
+    const phone = document.getElementById('phone').value.trim();
+    if(!phone) return toast('请先输入手机号', false);
+    currentOtp = (Math.floor(100000+Math.random()*900000)).toString();
+    toast('验证码：'+currentOtp);
+  };
+  btnPhoneLogin.onclick = async ()=>{
+    const role = document.getElementById('role').value;
+    const phone = document.getElementById('phone').value.trim();
+    const otp = document.getElementById('otp').value.trim();
+    if(!phone || !otp) return toast('请输入手机号和验证码', false);
+    if(otp !== currentOtp) return toast('验证码不正确（离线演示）', false);
+    // 用手机号作为用户名（演示），并自动创建账号
+    const username = 'phone_' + phone.slice(-4) + '_' + role;
+    const u = DPA.upsertUser({username, phone, role});
+    DPA.setSession({userId:u.id, username:u.username, role:u.role, at:new Date().toISOString(), via:'phone'});
+    toast('登录成功');
+    goRoleHome(role);
+  };
+
+  btnGuest.onclick = ()=>{
+    const s = DPA.loginGuest();
+    toast('已进入游客模式');
+    goRoleHome(s.role);
+  };
+</script>
+</body>
+</html>

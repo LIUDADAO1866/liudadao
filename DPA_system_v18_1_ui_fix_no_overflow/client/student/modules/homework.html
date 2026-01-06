@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>作业提交</title>
+<link rel="stylesheet" href="../../../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>作业提交</h1>
+          <div class="sub">仿“作业提交/批改”效果（学生端）</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../home.html" class="btn">返回学生端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+  <a href="../home.html">首页</a>
+  <a href="./reading.html">英语阅读</a>
+  <a href="./flashcards.html">闪卡</a>
+  <a href="./homework.html">作业</a>
+  <a href="./garden.html">成长花园</a>
+  <a href="./resources.html">资源</a>
+</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-6">
+    <div class="hd"><h2>提交作业</h2><span class="pill">学生端</span></div>
+    <div class="bd">
+      <label class="small">标题</label>
+      <input id="hwTitle" placeholder="例如：第3周英语阅读总结"/>
+      <div style="height:10px"></div>
+      <label class="small">内容</label>
+      <textarea id="hwContent" placeholder="写下你的作业内容（演示版）"></textarea>
+      <div style="height:10px"></div>
+      <label class="small">附件（图片/文件）</label>
+      <input id="hwFiles" type="file" multiple />
+      <div class="small" id="fileTip" style="margin-top:6px">建议单个文件 ≤ 2MB（演示版会存到浏览器）。</div>
+      <div style="height:12px"></div>
+      <button class="primary" id="hwSubmitBtn">提交</button>
+      <span class="small" id="hwMsg" style="margin-left:8px"></span>
+    </div>
+  </section>
+  <section class="card col-6">
+    <div class="hd"><h2>我的提交</h2><span class="pill">状态/评分</span></div>
+    <div class="bd"><div id="hwList" class="list"></div></div>
+  </section>
+</div>
+
+</main>
+<script src="../../../logic/core.js"></script>
+<script src="../../../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireRole(["student"], "../client/login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+
+  async function readFiles(fileList){
+    const arr=[];
+    const max=2*1024*1024; // 2MB
+    for (const f of Array.from(fileList)){
+      if(f.size>max){
+        arr.push({name:f.name,type:f.type,size:f.size,skipped:true,reason:"too_large"});
+        continue;
+      }
+      // Store dataUrl for images and small files
+      const dataUrl = await new Promise((resolve)=>{
+        const fr=new FileReader();
+        fr.onload=()=>resolve(fr.result||"");
+        fr.onerror=()=>resolve("");
+        fr.readAsDataURL(f);
+      });
+      arr.push({name:f.name,type:f.type,size:f.size,dataUrl});
+    }
+    return arr;
+  }\n\n  function render(){
+    const list=DPA.hwListForStudent(s.userId);
+    const wrap=document.getElementById("hwList");
+    if(list.length===0){ wrap.innerHTML='<div class="small">暂无提交</div>'; return; }
+    wrap.innerHTML=list.map(h=>`
+      <div class="itemRow">
+        <b>${esc(h.title||"(无标题)")}</b>
+        <div class="meta">
+          <span class="pill">状态：${esc(h.status)}</span>
+          <span class="pill">评分：${h.score===null?"-":h.score}</span>
+          <span class="pill">提交：${fmtTime(h.createdAt)}</span>
+        </div>
+        <div class="small" style="margin-top:8px">${esc(h.content||"")}</div>
+        ${h.files&&h.files.length?`<div class="row" style="margin-top:10px;flex-wrap:wrap">${h.files.map(f=>{
+            const label = esc(f.name)+(f.skipped?"（已跳过）":"");
+            if(f.dataUrl && (f.type||"").startsWith("image/")){
+              return `<a class="pill" href="${f.dataUrl}" target="_blank" title="打开图片">🖼️ ${label}</a>`;
+            }
+            if(f.dataUrl){
+              return `<a class="pill" href="${f.dataUrl}" download="${esc(f.name)}" title="下载">⬇️ ${label}</a>`;
+            }
+            return `<span class="pill">📎 ${label}</span>`;
+          }).join("")}</div>`:""}
+        ${h.teacherNote?`<div class="small" style="margin-top:8px"><b>老师评语：</b>${esc(h.teacherNote)}</div>`:""}
+      </div>
+    `).join("");
+  }
+  render();
+
+  document.getElementById("hwSubmitBtn").addEventListener("click", async ()=>{
+    const title=document.getElementById("hwTitle").value.trim();
+    const content=document.getElementById("hwContent").value.trim();
+    const input=document.getElementById("hwFiles");
+    const files=await readFiles(input.files||[]);
+    const msg=document.getElementById("hwMsg"); msg.textContent="";
+    if(!title){ msg.textContent="请填写标题"; return; }
+    DPA.hwSubmit({studentId:s.userId,title,content,files});
+    document.getElementById("hwTitle").value="";
+    document.getElementById("hwContent").value="";
+    document.getElementById("hwFiles").value="";
+    msg.textContent="已提交";
+    setTimeout(()=>msg.textContent="",1200);
+    render();
+  });
+})();
+</script>
+
+</body>
+</html>

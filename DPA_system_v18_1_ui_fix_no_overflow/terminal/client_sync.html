@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>管理客户端 - 同步视图</title>
+  <link rel="stylesheet" href="../assets/app.css" />
+  <script src="../logic/core.js"></script>
+  <script src="../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <h1 style="margin:0;font-size:18px">管理客户端 · 同步视图</h1>
+        <div class="sub">像客户端一样浏览，但带“跳转权限”</div>
+      </div>
+    </div>
+    <div class="controls">
+      <select data-theme-sel>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+      <a class="btn secondary" href="./home.html">回终端</a>
+      <a class="btn" href="../admin/panel.html">进管理端</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2 style="margin:0 0 10px">同步到客户端的三板视角</h2>
+    <p class="muted" style="margin:0 0 14px;line-height:1.7">
+      这里用于“像客户端一样查看”，但你依然处于终端授权状态。你可以选择一个角色进行模拟，然后打开对应的客户端首页。
+      （注意：客户端页面本身不包含任何跳往管理端/终端的按钮。）
+    </p>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div>
+        <label class="muted">模拟角色</label>
+        <select id="role" class="input" style="width:100%;margin-top:6px">
+          <option value="student">学生端</option>
+          <option value="teacher">教学端</option>
+          <option value="parent">家长端</option>
+        </select>
+      </div>
+      <div>
+        <label class="muted">模拟用户名（可选）</label>
+        <input id="name" class="input" style="width:100%;margin-top:6px" placeholder="比如：teacher_01" />
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn" id="go">设置并打开客户端首页</button>
+      <button class="btn secondary" id="clear">清理会话（不退出终端）</button>
+      <span class="muted" id="msg"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+  if(!DPA.requireTerminal('../terminal/login.html')){ /* redirected */ }
+
+  const msg=(t)=>document.getElementById('msg').textContent=t;
+  document.getElementById('go').onclick = ()=>{
+    const role = document.getElementById('role').value;
+    const username = document.getElementById('name').value.trim() || (role + '_sync');
+    const u = DPA.upsertUser({username, role});
+    DPA.setSession({userId:u.id, username:u.username, role:u.role, at:new Date().toISOString(), via:'terminal-sync'});
+    const map = {
+      student: '../client/student/home.html',
+      teacher: '../client/teacher/home.html',
+      parent: '../client/parent/home.html'
+    };
+    location.href = map[role];
+  };
+
+  document.getElementById('clear').onclick = ()=>{ DPA.clearSession(); msg('已清理当前用户会话。'); };
+</script>
+</body>
+</html>

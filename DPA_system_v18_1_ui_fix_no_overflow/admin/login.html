@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>管理端入口</title>
+  <link rel="stylesheet" href="../assets/app.css" />
+  <script src="../logic/core.js"></script>
+  <script src="../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">D</div>
+      <div>
+        <h1 style="margin:0;font-size:18px">管理端入口</h1>
+        <div class="sub">该页面为隐藏入口：必须先通过管理客户端</div>
+      </div>
+    </div>
+    <div class="controls">
+      <select data-theme-sel>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2 style="margin:0 0 10px">无法直接进入管理端</h2>
+    <p class="muted" style="margin:0 0 14px;line-height:1.7">
+      按你的规则：<b>客户端 ↔ 管理端</b> 不能互跳，必须经过 <b>管理客户端（终端口）</b>。
+      因此：如果你直接打开了这个页面，将会被拦截。
+    </p>
+    <div class="grid" style="grid-template-columns: 1fr 1fr;gap:10px">
+      <a class="btn" href="../terminal/login.html">去管理客户端登录</a>
+      <a class="btn secondary" href="./panel.html">我已经在终端登录了，继续</a>
+    </div>
+    <div class="muted" style="margin-top:12px">提示：本演示项目用 <code>sessionStorage</code> 模拟“终端授权令牌”。</div>
+  </section>
+</main>
+<script>
+  // 若没有终端授权，强制回到终端登录
+  if(!DPA.requireTerminal('../terminal/login.html')){
+    // requireTerminal 会跳转
+  }
+</script>
+</body>
+</html>

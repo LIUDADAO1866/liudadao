@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DPA  入口</title>
+  <link rel="stylesheet" href="assets/app.css" />
+  <script src="logic/core.js"></script>
+  <script src="logic/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <div class="logo">V</div>
+        <div>
+          <div class="title">DPA 三服三端三版三口</div>
+          <div class="sub">默认仅暴露客户端入口（管理端/管理客户端为隐藏入口）</div>
+        </div>
+      </div>
+      <div class="right">
+        <select class="select" data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="blue">科技蓝</option>
+          <option value="dark">深色</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid" style="grid-template-columns: 1.3fr .7fr;">
+      <section class="card">
+        <h2 style="margin:0 0 6px">客户端入口</h2>
+        <p class="muted" style="margin:0 0 14px">
+          学生端 / 教学端 / 家长端 三板合一。支持账号密码登录、手机号验证码登录、访客体验。
+        </p>
+        <a class="btn" href="client/login.html">进入客户端</a>
+        <div class="hr"></div>
+        <div class="muted" style="font-size:13px;line-height:1.7">
+          <b>说明：</b>管理端与管理客户端不会在客户端内出现任何按钮或跳转入口。
+          如需进入，请在地址栏直接输入隐藏入口（由管理人员掌握）。
+        </div>
+      </section>
+
+      <aside class="card">
+        <h3 style="margin:0 0 8px">三服（逻辑说明）</h3>
+        <ol class="muted" style="margin:0;line-height:1.7;padding-left:18px">
+          <li><b>前端服务器：</b>静态页面/CSS/JS（本项目即前端）。</li>
+          <li><b>本地服务器：</b>浏览器本地存储/离线缓存/本地代理（本项目用 localStorage 模拟）。</li>
+          <li><b>后端服务器：</b>真实数据库、权限、日志、短信、文件等（你后续接入即可）。</li>
+        </ol>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // 默认跳转客户端
+    // location.href = 'client/login.html';
+  </script>
+</body>
+</html>

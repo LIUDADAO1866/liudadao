@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>成长花园</title>
+<link rel="stylesheet" href="../../../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>成长花园</h1>
+          <div class="sub">仿“电子宠物/成长花园”效果（学生端）</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../home.html" class="btn">返回学生端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+  <a href="../home.html">首页</a>
+  <a href="./reading.html">英语阅读</a>
+  <a href="./flashcards.html">闪卡</a>
+  <a href="./homework.html">作业</a>
+  <a href="./garden.html">成长花园</a>
+  <a href="./resources.html">资源</a>
+</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-8">
+    <div class="hd"><h2>成长花园</h2><span class="pill">电子宠物</span></div>
+    <div class="bd">
+      <div class="petWrap">
+        <div class="petStage">
+          <div class="stars"></div>
+          <div class="bubble" id="bubble">今天也要加油～</div>
+          <div class="pet">
+            <div class="face">
+              <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+              <div class="mouth"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="kv">
+            <div class="item"><b>植物名</b><span id="petName" class="small">-</span></div>
+            <div class="item"><b>成长等级</b><span id="petLevel" class="small">-</span></div>
+            <div class="item"><b>经验</b>
+              <div class="progress" style="margin-top:8px"><div id="expBar"></div></div>
+              <div class="small" id="petExpText" style="margin-top:6px">-</div>
+            </div>
+            <div class="item"><b>金币</b><span id="petCoins" class="small">-</span></div>
+
+            <div class="item"><b>水分</b>
+              <div class="progress" style="margin-top:8px"><div id="energyBar"></div></div>
+              <div class="small" id="petEnergyText" style="margin-top:6px">-</div>
+            </div>
+            <div class="item"><b>光照</b>
+              <div class="progress" style="margin-top:8px"><div id="moodBar"></div></div>
+              <div class="small" id="petMoodText" style="margin-top:6px">-</div>
+            </div>
+            <div class="item"><b>养分</b>
+              <div class="progress" style="margin-top:8px"><div id="nutriBar"></div></div>
+              <div class="small" id="nutriText" style="margin-top:6px">-</div>
+            </div>
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <button class="primary" id="actWater">浇水 (-2金币)</button>
+            <button id="actSun">晒太阳</button>
+            <button id="actFert">施肥 (-3金币)</button>
+            <button id="actRest">休息</button>
+          </div>
+          <div style="height:12px"></div>
+          <div class="row">
+            <input id="rename" placeholder="给植物改名（最多8字）" style="flex:1"/>
+            <button id="doRename">改名</button>
+          </div>
+          <div class="small" id="gMsg" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="card col-4">
+    <div class="hd"><h2>动态记录</h2><span class="pill">最近30条</span></div>
+    <div class="bd">
+      <div id="log" class="list"></div>
+      <hr>
+      <div class="small"><b>排行榜</b></div>
+      <div id="lb" class="list" style="margin-top:8px"></div>
+    </div>
+  </section>
+</div>
+
+</main>
+<script src="../../../logic/core.js"></script>
+<script src="../../../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireRole(["student"], "../client/login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+  const bubble=document.getElementById("bubble");
+  const say=(t)=>{ bubble.textContent=t; };
+  function render(){
+    const p=DPA.gardenGetPlant(s.userId);
+    document.getElementById("petName").textContent=p.name;
+    document.getElementById("petLevel").textContent="Lv."+p.level;
+    document.getElementById("petCoins").textContent=p.coins;
+    const need=p.level*80;
+    const expPct=Math.min(100, Math.round((p.exp/need)*100));
+    document.getElementById("expBar").style.width=expPct+"%";
+    document.getElementById("petExpText").textContent=`${p.exp} / ${need}`;
+    document.getElementById("moodBar").style.width=p.sun+"%";
+    document.getElementById("energyBar").style.width=p.water+"%";
+    document.getElementById("nutriBar").style.width=p.nutrition+"%";
+    document.getElementById("petMoodText").textContent=p.sun+" / 100";
+    document.getElementById("petEnergyText").textContent=p.water+" / 100";
+    document.getElementById("nutriText").textContent=p.nutrition+" / 100";
+    const logs=DPA.gardenLogs(s.userId);
+    const wrap=document.getElementById("log");
+    wrap.innerHTML=logs.length?logs.map(l=>`
+      <div class="itemRow"><b>${esc(l.msg)}</b><div class="meta"><span class="pill">${esc(l.action)}</span><span class="pill">${fmtTime(l.at)}</span></div></div>
+    `).join(""):'<div class="small">暂无记录</div>';
+    const lb=DPA.gardenLeaderboard();
+    const lbw=document.getElementById("lb");
+    lbw.innerHTML=lb.length?lb.map((r,i)=>`
+      <div class="itemRow"><b>#${i+1} ${esc(r.name)}</b><div class="meta"><span class="pill">Lv.${r.level}</span><span class="pill">金币 ${r.coins}</span></div></div>
+    `).join(""):'<div class="small">暂无排行</div>';
+  }
+  render();
+  function act(a,tip){
+    DPA.gardenAct(s.userId,a);
+    document.getElementById("gMsg").textContent=tip;
+    setTimeout(()=>document.getElementById("gMsg").textContent="",1200);
+    render();
+  }
+  document.getElementById("actWater").addEventListener("click", ()=>{ say("滋滋～喝到水啦！"); act("water","已喂食"); });
+  document.getElementById("actSun").addEventListener("click", ()=>{ say("晒晒太阳～"); act("sun","已晒太阳"); });
+  document.getElementById("actFert").addEventListener("click", ()=>{ say("营养到位，快长大～"); act("fertilize","已学习"); });
+  document.getElementById("actRest").addEventListener("click", ()=>{ say("呼…恢复中"); act("rest","已休息"); });
+  document.getElementById("doRename").addEventListener("click", ()=>{
+    const v=document.getElementById("rename").value.trim();
+    if(!v) return;
+    DPA.gardenRename(s.userId,v);
+    say("新名字不错！");
+    document.getElementById("rename").value="";
+    render();
+  });
+})();
+</script>
+
+</body>
+</html>

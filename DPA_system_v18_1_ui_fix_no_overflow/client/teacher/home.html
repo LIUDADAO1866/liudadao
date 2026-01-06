@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>教学端 - 首页</title>
+  <link rel="stylesheet" href="../../assets/app.css" />
+  <script src="../../logic/core.js"></script>
+  <script src="../../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div class="title">教学端</div>
+        <div class="muted" id="who">—</div>
+      </div>
+    </div>
+    <div class="right">
+      <select data-theme-sel class="select" aria-label="theme">
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">科技蓝</option>
+      </select>
+      <button class="btn" id="btnLogout">退出</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="grid" style="grid-template-columns:1.2fr .8fr; gap:14px">
+    <div class="card">
+      <h2 style="margin:0 0 6px">教师工具箱</h2>
+      <p class="muted" style="margin:0">教学端也是“客户”，只拥有教学相关权限，不涉及后台管理。</p>
+      <div class="grid" style="margin-top:12px">
+        <a class="card" href="modules/teaching.html" style="text-decoration:none">
+          <h3 style="margin:0 0 6px">课堂工具</h3>
+          <p class="muted" style="margin:0">点名、课堂节奏、随堂任务（演示）。</p>
+        </a>
+        <a class="card" href="modules/homework_grade.html" style="text-decoration:none">
+          <h3 style="margin:0 0 6px">作业批改</h3>
+          <p class="muted" style="margin:0">查看全班提交、评分与反馈。</p>
+        </a>
+                <a class="card" href="modules/class_overview.html" style="text-decoration:none">
+          <h3 style="margin:0 0 6px">班级全景</h3>
+          <p class="muted" style="margin:0">查看学生加入、朗读打卡与分布。</p>
+        </a>
+        <a class="card" href="modules/task_publish.html" style="text-decoration:none">
+          <h3 style="margin:0 0 6px">任务发布</h3>
+          <p class="muted" style="margin:0">创建班级邀请码，发布朗读任务。</p>
+        </a>
+        <a class="card" href="modules/resources.html" style="text-decoration:none">
+          <h3 style="margin:0 0 6px">资源发布</h3>
+          <p class="muted" style="margin:0">上传/发布学习资源（演示）。</p>
+        </a>
+      </div>
+    </div>
+
+    <aside class="card">
+      <h3 style="margin:0 0 10px">快速操作</h3>
+      <div class="muted" style="line-height:1.7">
+        <div>• 更新公告：对所有端可见（演示）。</div>
+        <div>• 资源发布：学生端可见（演示）。</div>
+      </div>
+      <hr class="hr" />
+      <label class="muted">公告内容</label>
+      <textarea id="ann" class="textarea" rows="4" placeholder="例如：周五进行单元测验..."></textarea>
+      <button class="btn pri" id="saveAnn" style="margin-top:10px">保存公告</button>
+      <div id="msg" class="muted" style="margin-top:8px"></div>
+    </aside>
+  </section>
+</main>
+
+<script>
+  if(!DPA.requireRole(['teacher'], '../login.html')){ /* redirected */ }
+  const s = DPA.getSession();
+  document.getElementById('who').textContent = `账号：${s.username}（${s.role}）`;
+  document.getElementById('btnLogout').onclick = ()=>{ DPA.clearSession(); location.href='../login.html'; };
+
+  const st = DPA.settingsGet();
+  const ta = document.getElementById('ann');
+  ta.value = st.announcement || '';
+  document.getElementById('saveAnn').onclick = ()=>{
+    DPA.settingsUpdate({announcement: ta.value.slice(0,300)});
+    document.getElementById('msg').textContent = '已保存（本地演示存储）';
+  };
+</script>
+</body>
+</html>

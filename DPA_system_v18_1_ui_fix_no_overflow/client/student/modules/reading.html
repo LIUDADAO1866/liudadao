@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>英语朗读 · AI检测</title>
+  <link rel="stylesheet" href="../../../assets/app.css" />
+  <script src="../../../logic/core.js"></script>
+  <script src="../../../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div class="brand-title">学生端 · 英语朗读</div>
+        <div class="muted" id="who">加载中…</div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="../home.html">返回</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2 style="margin:0 0 8px">朗读任务</h2>
+    <div class="muted" style="line-height:1.7">从老师发布的任务中选择一条，点击“AI示范朗读”，再录音并让 AI 检测（浏览器语音识别）。</div>
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+      <select class="input" id="taskSel" style="min-width:260px"></select>
+      <button class="btn" id="btnLoad">载入任务</button>
+      <span class="muted" id="support" style="font-size:12px"></span>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px">任务文本</h3>
+    <div class="paper" id="text" style="white-space:pre-wrap;line-height:1.8">（未选择）</div>
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn" id="btnTTS">AI示范朗读</button>
+      <button class="btn" id="btnRec">开始录音</button>
+      <button class="btn danger" id="btnStop" disabled>停止并AI检测</button>
+    </div>
+    <audio id="play" controls style="width:100%;margin-top:10px;display:none"></audio>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px">AI检测结果</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div>
+        <div class="muted" style="font-size:12px">识别文本（可手动修正）</div>
+        <textarea class="input" id="trans" style="min-height:120px"></textarea>
+      </div>
+      <div>
+        <div class="muted" style="font-size:12px">评分</div>
+        <div class="card" style="margin:0" id="scoreBox">
+          <div style="font-size:28px;font-weight:800" id="tag">—</div>
+          <div class="muted" id="detail" style="margin-top:6px;line-height:1.7"></div>
+          <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+            <button class="btn" id="btnSave" disabled>提交打卡</button>
+            <span class="muted" style="font-size:12px">提交后：花园+1成长</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 卡通 AI 小助手（类似“扣子”风格） -->
+<div class="coze" id="coze">
+  <div class="coze-face">
+    <div class="coze-eye"></div><div class="coze-eye"></div>
+    <div class="coze-cheek left"></div>
+    <div class="coze-cheek right"></div>
+    <div class="coze-mouth"></div>
+  </div>
+  <div class="coze-bubble" id="bubble">嗨嗨～我叫小扣子✨ 选个任务，我来当你的朗读小评委！</div>
+</div>
+
+<script>
+  if(!DPA.requireRole(['student'], '../../login.html')){}
+  const s = DPA.getSession();
+  const db0 = DPA.readDB();
+  const me = db0.users.find(u=>u.id===s.userId)||{};
+  document.getElementById('who').textContent = `账号：${s.username}  班级：${me.className||'未加入'}`;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const hasSR = !!SpeechRecognition;
+  document.getElementById('support').textContent = hasSR ? '✅ 支持浏览器语音识别（更像“真AI”）' : '⚠️ 当前浏览器不支持语音识别，将使用“时长/速度”估计';
+
+  const taskSel = document.getElementById('taskSel');
+  const textEl = document.getElementById('text');
+  const transEl = document.getElementById('trans');
+  const tagEl = document.getElementById('tag');
+  const detailEl = document.getElementById('detail');
+  const bubble = document.getElementById('bubble');
+
+  const fallbackTask = { id:'demo', title:'Demo: Unit 2 Words', content:'Good morning everyone. Today I will read the text clearly and confidently.' };
+
+  function loadTasks(){
+    const tasks = DPA.taskListForStudent(s.userId).filter(t=>t.type==='reading');
+    const list = tasks.length ? tasks : [fallbackTask];
+    taskSel.innerHTML = list.map(t=>`<option value="${t.id}">${t.title}</option>`).join('');
+    taskSel._list = list;
+  }
+  loadTasks();
+
+  let curTask = null;
+  btnLoad.onclick = ()=>{
+    const id = taskSel.value;
+    curTask = (taskSel._list||[]).find(t=>t.id===id) || fallbackTask;
+    textEl.textContent = curTask.content;
+    bubble.textContent = '准备好啦就点「开始录音」🎙️ 我会看完整度和流利度哟～';
+  };
+  btnLoad.onclick();
+
+  // TTS
+  btnTTS.onclick = ()=>{
+    if(!curTask) return;
+    const u = new SpeechSynthesisUtterance(curTask.content);
+    u.lang = 'en-US';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    bubble.textContent = '我来示范朗读啦～🔊 跟着节奏读，会更自然更像母语～';
+  };
+
+  // Recording + (optional) SpeechRecognition
+  let rec, chunks=[], t0=0, sr=null, srText='';
+  async function startRec(){
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    rec = new MediaRecorder(stream);
+    chunks=[]; t0=performance.now();
+    rec.ondataavailable = e=>chunks.push(e.data);
+    rec.start();
+
+    srText='';
+    if(hasSR){
+      sr = new SpeechRecognition();
+      sr.lang='en-US';
+      sr.interimResults=true;
+      sr.continuous=true;
+      sr.onresult = (e)=>{
+        let txt='';
+        for (let i=e.resultIndex;i<e.results.length;i++) txt += e.results[i][0].transcript + ' ';
+        srText = (srText + txt).trim();
+        transEl.value = srText;
+      };
+      try{ sr.start(); }catch(_){ }
+    }
+  }
+  function stopRec(){
+    return new Promise(resolve=>{
+      if(sr){ try{sr.stop();}catch(_){} }
+      rec.onstop = async ()=>{
+        const blob = new Blob(chunks,{type:'audio/webm'});
+        const dur = (performance.now()-t0)/1000;
+        const url = URL.createObjectURL(blob);
+        const a = document.getElementById('play');
+        a.src=url; a.style.display='block';
+
+        // dataUrl for storage
+        const reader = new FileReader();
+        reader.onload = ()=>resolve({dur, dataUrl: reader.result});
+        reader.readAsDataURL(blob);
+      };
+      rec.stop();
+      rec.stream.getTracks().forEach(t=>t.stop());
+    });
+  }
+
+  function normWords(t){
+    return (t||'').toLowerCase().replace(/[^a-z\s']/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+  }
+    function score2(target, said, dur){
+    const tw = normWords(target);
+    const sw = normWords(said);
+    const set = new Set(sw);
+    const hit = tw.filter(w=>set.has(w)).length;
+    const coverage = tw.length? (hit/tw.length):0;
+    const wpm = dur>0 ? (sw.length/dur)*60 : 0;
+    let tag='加油';
+    if(coverage>=0.85 && wpm>=80 && wpm<=170) tag='优秀';
+    else if(coverage>=0.65) tag='良好';
+    const tip = `完整度：${Math.round(coverage*100)}% · 语速：${Math.round(wpm)} wpm`;
+    return {tag, coverage, wpm, tip};
+  }
+
+  let lastAudioDataUrl='', lastDur=0;
+  btnRec.onclick = async ()=>{
+    if(!curTask) return alert('请先载入任务');
+    transEl.value=''; tagEl.textContent='—'; detailEl.textContent='';
+    btnRec.disabled=true; btnStop.disabled=false;
+    bubble.textContent='我在认真听哦( •̀ ω •́ )✧ 读完就点「停止并AI检测」～';
+    try{ await startRec(); }catch(e){ alert('无法获取麦克风权限'); btnRec.disabled=false; btnStop.disabled=true; }
+  };
+
+  btnStop.onclick = async ()=>{
+    btnStop.disabled=true;
+    bubble.textContent='让我想想…🤔 小扣子正在咕噜咕噜分析中…🫧';
+    const {dur,dataUrl} = await stopRec();
+    lastAudioDataUrl=dataUrl; lastDur=dur;
+    const said = transEl.value.trim();
+    const sc = score2(curTask.content, said, dur);
+    tagEl.textContent = sc.tag;
+    detailEl.textContent = sc.tip + (hasSR? ' · 识别基于浏览器语音模型' : ' · 建议换 Chrome/Edge 获得真识别');
+    bubble.textContent = sc.tag==='优秀'
+      ? '哇！你也太厉害了吧！🌟 节奏稳稳的，超像原声～'
+      : (sc.tag==='良好'
+        ? '很棒很棒！👍 再把漏掉的小词补齐，就能冲「优秀」啦～'
+        : '没关系～(ง •̀_•́ )ง 跟着示范慢一点读一遍，我们再来一次！');
+    btnSave.disabled=false;
+    btnRec.disabled=false;
+  };
+
+  btnSave.onclick = ()=>{
+    if(!curTask) return;
+    const said = transEl.value.trim();
+    const sc = score2(curTask.content, said, lastDur);
+    DPA.submitReading({ taskId: curTask.id, studentId: s.userId, transcript: said, scoreTag: sc.tag, scoreDetail: sc, audioDataUrl: lastAudioDataUrl });
+    // 激励：花园成长
+    DPA.gardenAct(s.userId,'task');
+    btnSave.disabled=true;
+    bubble.textContent = '打卡成功啦✅✨ 我把结果悄悄递给老师啦～继续加油哟！';
+    alert('提交成功：' + sc.tag + '\n' + sc.tip);
+  };
+</script>
+</body>
+</html>

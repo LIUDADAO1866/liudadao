@@ -1,0 +1,14 @@
+{
+  "libVersion": "3.13.1",
+  "projectname": "DPA_system_v18_1_ui_fix_no_overflow",
+  "setting": {
+    "urlCheck": true,
+    "coverView": true,
+    "lazyloadPlaceholderEnable": false,
+    "skylineRenderEnable": false,
+    "preloadBackgroundData": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": true,
+    "compileHotReLoad": true
+  }
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>管理端设置</title>
+<link rel="stylesheet" href="../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>管理端设置</h1>
+          <div class="sub">轻量仪表盘</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../terminal/home.html" class="btn">管理客户端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+      
+<a href="./panel.html">面板</a>
+<a href="./homework.html">作业教室端</a>
+<a href="./garden.html">花园教师端</a>
+<a href="./resources.html">下发资源</a>
+<a href="./settings.html" class="active">设置</a>
+
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-6">
+    <div class="hd"><h2>系统设置</h2><span class="pill">本地存储</span></div>
+    <div class="bd">
+      <label class="small">站点标题</label>
+      <input id="siteTitle" placeholder="例如：DPA 学习平台"/>
+      <div style="height:10px"></div>
+      <label class="small">默认主题</label>
+      <select id="defTheme">
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+      <div style="height:10px"></div>
+      <label class="small">公告（客户端首页展示）</label>
+      <textarea id="ann" placeholder="例如：本周作业截止周五 18:00"></textarea>
+      <div style="height:12px"></div>
+      <button class="primary" id="save">保存设置</button>
+      <span class="small" id="msg" style="margin-left:8px"></span>
+    </div>
+  </section>
+  <section class="card col-6">
+    <div class="hd"><h2>提示</h2></div>
+    <div class="bd small">
+      这是纯前端演示：设置保存到浏览器 localStorage。<br/>
+      后续做后端时，这些字段可以落库（例如：settings 表）。
+    </div>
+  </section>
+</div>
+
+</main>
+<script src="../logic/core.js"></script>
+<script src="../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireTerminal("../terminal/login.html")) return;
+  if(!DPA.requireRole(["admin"], "./login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+  const st=DPA.settingsGet();
+  document.getElementById("siteTitle").value=st.siteTitle||"";
+  document.getElementById("defTheme").value=st.defaultTheme||"light";
+  document.getElementById("ann").value=st.announcement||"";
+  document.getElementById("save").addEventListener("click", ()=>{
+    const siteTitle=document.getElementById("siteTitle").value.trim();
+    const defaultTheme=document.getElementById("defTheme").value;
+    const announcement=document.getElementById("ann").value.trim();
+    DPA.settingsUpdate({siteTitle,defaultTheme,announcement});
+    document.getElementById("msg").textContent="已保存";
+    setTimeout(()=>document.getElementById("msg").textContent="",1200);
+  });
+})();
+</script>
+
+</body>
+</html>

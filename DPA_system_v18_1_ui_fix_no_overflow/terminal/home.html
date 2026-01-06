@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>管理客户端 - 终端</title>
+  <link rel="stylesheet" href="../assets/app.css" />
+  <script src="../logic/core.js"></script>
+  <script src="../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <h1 style="margin:0;font-size:18px">管理客户端（终端口）</h1>
+        <div class="sub">唯一允许“跳转”的入口</div>
+      </div>
+    </div>
+    <div class="controls">
+      <select data-theme-sel>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+      <span class="badge" id="who">未登录</span>
+      <button class="btn secondary" id="logout">退出终端</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2 style="margin:0 0 8px">三端顺序与跳转规则</h2>
+    <ol class="muted" style="margin:0;line-height:1.75;padding-left:18px">
+      <li><b>客户端</b>：最基础常用，无任何“管理入口按钮”。</li>
+      <li><b>管理端</b>：真正后台，不能直接跳回客户端。</li>
+      <li><b>管理客户端（终端）</b>：唯一可跳转的中间层，可进入客户端同步视图 &amp; 管理端。</li>
+    </ol>
+  </section>
+
+  <div class="grid" style="grid-template-columns: 1fr 1fr;gap:12px;margin-top:12px">
+    <a class="card" href="../admin/panel.html" style="text-decoration:none">
+      <h3 style="margin:0 0 6px">进入管理端</h3>
+      <p class="muted" style="margin:0">仪表盘 / 作业管理 / 资源下发 / 设置等。</p>
+    </a>
+    <a class="card" href="./client_sync.html" style="text-decoration:none">
+      <h3 style="margin:0 0 6px">进入管理客户端（同步视图）</h3>
+      <p class="muted" style="margin:0">以“客户端画风”查看与测试学生/教师/家长三版。</p>
+    </a>
+  </div>
+
+  <section class="card" style="margin-top:12px">
+    <h3 style="margin:0 0 10px">快速入口（只用于调试）</h3>
+    <div class="grid" style="grid-template-columns: repeat(3, 1fr);gap:10px">
+      <a class="btn" href="../client/login.html">客户端登录页</a>
+      <a class="btn secondary" href="../client/student/home.html">学生端首页</a>
+      <a class="btn secondary" href="../client/teacher/home.html">教学端首页</a>
+    </div>
+    <div class="muted" style="margin-top:10px">提示：这些“快速入口”只出现在终端里，客户端页面不会出现任何指向终端/管理端的按钮。</div>
+  </section>
+</main>
+
+<script>
+  if(!DPA.requireTerminal('./login.html')){ /* redirected */ }
+  const s = DPA.getSession();
+  document.getElementById('who').textContent = s ? (`已授权：${s.username}（${s.role}）`) : '已授权';
+  document.getElementById('logout').onclick = ()=>{
+    DPA.terminalSetAuthed(false);
+    DPA.clearSession();
+    location.href = './login.html';
+  };
+</script>
+</body>
+</html>

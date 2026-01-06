@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>教学端 · 任务发布</title>
+  <link rel="stylesheet" href="../../../assets/app.css" />
+  <script src="../../../logic/core.js"></script>
+  <script src="../../../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div class="brand-title">教学端 · 任务发布</div>
+        <div class="muted" id="who">加载中…</div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="../home.html">返回</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2 style="margin:0 0 8px">我的班级</h2>
+    <div class="muted" id="classHint" style="line-height:1.7"></div>
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+      <input class="input" id="className" placeholder="班级名称（例如：七年级1班）" style="min-width:260px" />
+      <button class="btn" id="btnCreate">创建班级</button>
+      <select class="input" id="classSel" style="min-width:220px"></select>
+    </div>
+    <div class="muted" style="margin-top:10px">邀请码：<span class="kbd" id="code">—</span>（发给学生加入班级）</div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h2 style="margin:0 0 8px">发布朗读任务</h2>
+    <div class="muted" style="line-height:1.7">发布后，学生端“英语朗读·AI检测”会出现此任务；学生提交后会同步到班级全景。</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+      <div>
+        <div class="muted" style="font-size:12px">任务标题</div>
+        <input class="input" id="title" placeholder="例如：Unit 2 单词朗读" />
+      </div>
+      <div>
+        <div class="muted" style="font-size:12px">类型</div>
+        <input class="input" value="reading" disabled />
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="muted" style="font-size:12px">朗读文本（英文）</div>
+      <textarea class="input" id="content" style="min-height:140px" placeholder="粘贴朗读文本..."></textarea>
+    </div>
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn" id="btnPub">发布任务</button>
+      <span class="muted" id="msg" style="font-size:12px"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+  if(!DPA.requireRole(['teacher'], '../../login.html')){}
+  const s = DPA.getSession();
+  document.getElementById('who').textContent = `账号：${s.username}（教学端）`;
+
+  const classSel = document.getElementById('classSel');
+  const codeEl = document.getElementById('code');
+  const hint = document.getElementById('classHint');
+
+  function refresh(){
+    const list = DPA.classGetForTeacher(s.userId);
+    classSel.innerHTML = list.length ? list.map(c=>`<option value="${c.id}">${c.name}</option>`).join('') : '<option value="">（暂无班级）</option>';
+    const cur = list.find(c=>c.id===classSel.value) || list[0];
+    if(cur){ classSel.value = cur.id; codeEl.textContent = cur.code; hint.textContent = `当前班级：${cur.name}`; }
+    else { codeEl.textContent='—'; hint.textContent='你还没有创建班级。先创建一个班级，系统会生成邀请码。'; }
+  }
+  classSel.onchange = refresh;
+
+  document.getElementById('btnCreate').onclick = ()=>{
+    const name = document.getElementById('className').value.trim() || '未命名班级';
+    DPA.classCreate({ teacherId: s.userId, name });
+    refresh();
+    document.getElementById('className').value='';
+  };
+
+  document.getElementById('btnPub').onclick = ()=>{
+    const cid = classSel.value;
+    if(!cid) return alert('请先创建班级');
+    const title = document.getElementById('title').value.trim() || '朗读任务';
+    const content = document.getElementById('content').value.trim();
+    if(!content) return alert('请输入朗读文本');
+    DPA.taskCreate({ teacherId: s.userId, classId: cid, type: 'reading', title, content });
+    document.getElementById('msg').textContent = '✅ 已发布';
+  };
+
+  refresh();
+</script>
+</body>
+</html>

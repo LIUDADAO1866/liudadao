@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>资源下载</title>
+<link rel="stylesheet" href="../../../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>资源下载</h1>
+          <div class="sub">模块占位页</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../home.html" class="btn">返回学生端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+  <a href="../home.html">首页</a>
+  <a href="./reading.html">英语阅读</a>
+  <a href="./flashcards.html">闪卡</a>
+  <a href="./homework.html">作业</a>
+  <a href="./garden.html">成长花园</a>
+  <a href="./resources.html">资源</a>
+</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-8">
+    <div class="hd"><h2>资源下载</h2><span class="pill">管理端下发</span></div>
+    <div class="bd">
+      <div id="list" class="list"></div>
+    </div>
+  </section>
+  <section class="card col-4">
+    <div class="hd"><h2>说明</h2></div>
+    <div class="bd small">
+      本页面为演示版：资源保存在浏览器本地（localStorage）。<br/>
+      若你换浏览器/清空缓存，资源会消失。<br/>
+      后续接后端时，可以把资源存到服务器并生成下载链接。
+    </div>
+  </section>
+</div>
+
+</main>
+<script src="../../../logic/core.js"></script>
+<script src="../../../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireRole(["student","admin"], "../client/login.html")) return;
+  const s=DPA.getSession();
+  const box=document.getElementById("whoBadge");
+  if(box) box.textContent=`已登录：${s.username}`;
+  function render(){
+    const list=DPA.resList();
+    const wrap=document.getElementById("list");
+    if(!list.length){ wrap.innerHTML='<div class="small">暂无资源</div>'; return; }
+    wrap.innerHTML=list.map(r=>`
+      <div class="itemRow">
+        <b>${esc(r.title||"(未命名)")}</b>
+        <div class="meta"><span class="pill">${fmtTime(r.createdAt)}</span><span class="pill">附件 ${r.files?.length||0}</span></div>
+        ${r.desc?`<div class="small" style="margin-top:8px">${esc(r.desc)}</div>`:""}
+        ${r.files?.length?`<div class="row" style="margin-top:10px;flex-wrap:wrap">${r.files.map(f=>{
+          const label=esc(f.name)+(f.skipped?"（已跳过）":"");
+          if(f.dataUrl){
+            const isImg=(f.type||"").startsWith("image/");
+            return `<a class="pill" href="${f.dataUrl}" ${isImg?'target="_blank"':'download="'+esc(f.name)+'"'}>📎 ${label}</a>`;
+          }
+          return `<span class="pill">📎 ${label}</span>`;
+        }).join("")}</div>`:""}
+      </div>
+    `).join("");
+  }
+  render();
+})();
+</script>
+
+</body>
+</html>

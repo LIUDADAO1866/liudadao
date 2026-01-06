@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>教学中心</title>
+<link rel="stylesheet" href="../../../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>教学中心</h1>
+          <div class="sub">模块占位页</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../home.html" class="btn">返回教学端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+  <a href="../home.html">首页</a>
+  <a href="./teaching.html">教学中心</a>
+  <a href="./homework_grade.html">作业批改</a>
+  <a href="./resources.html">教学资源</a>
+</nav>
+  </div>
+</header>
+<main class="wrap">
+<div class="grid"><section class="card col-12"><div class="hd"><h2>教学中心</h2><span class="pill">占位</span></div><div class="bd"><div class="small">后续可扩展课程/视频/测验。</div></div></section></div>
+</main>
+<script src="../../../logic/core.js"></script>
+<script src="../../../logic/app.js"></script>
+<script>(function(){
+  if(!DPA.requireRole(["teacher"], "../../login.html")) return;
+const s=DPA.getSession();document.getElementById("whoBadge").textContent=s?`已登录：${s.username}`:"未登录";})();</script>
+</body>
+</html>

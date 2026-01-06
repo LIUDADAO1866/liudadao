@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>家长端 - 首页</title>
+  <link rel="stylesheet" href="../../assets/app.css" />
+  <script src="../../logic/core.js"></script>
+  <script src="../../logic/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div class="title">DPA 客户端 · 家长端</div>
+        <div class="muted" id="who">-</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select class="input" data-theme-sel style="max-width:160px">
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+        <option value="blue">蓝色</option>
+      </select>
+      <button class="btn" id="btnLogout">退出</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="grid" style="grid-template-columns:1.4fr .6fr;gap:14px">
+    <div class="card">
+      <h2 style="margin:0 0 8px">孩子学习看板</h2>
+      <p class="muted" style="margin:0 0 12px">家长端只提供查看与提醒功能，不包含任何后台/管理入口。</p>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div class="card" style="padding:12px">
+          <div class="muted">绑定的孩子账号</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+            <input class="input" id="child" placeholder="输入孩子用户名（演示）" style="flex:1" />
+            <button class="btn" id="bind">绑定</button>
+          </div>
+          <div class="muted" id="bindMsg" style="margin-top:8px"></div>
+        </div>
+
+        <div class="card" style="padding:12px">
+          <div class="muted">快捷功能</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <a class="btn" href="modules/child_center.html">作业&成长</a>
+            <a class="btn" href="modules/parent_resources.html">家长资源</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px;margin-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <h3 style="margin:0">今日摘要（离线演示）</h3>
+          <button class="btn" id="refresh">刷新</button>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
+          <div class="card" style="padding:12px"><div class="muted">已提交作业</div><div class="kpi" id="k1">-</div></div>
+          <div class="card" style="padding:12px"><div class="muted">待批改</div><div class="kpi" id="k2">-</div></div>
+          <div class="card" style="padding:12px"><div class="muted">最高得分</div><div class="kpi" id="k3">-</div></div>
+        </div>
+        <div class="muted" style="margin-top:10px">提示：此版本用浏览器本地存储模拟数据库，后续接入后端即可实现真正的家校联动。</div>
+      </div>
+    </div>
+
+    <aside class="card">
+      <h3 style="margin:0 0 8px">提醒便签</h3>
+      <textarea class="input" id="note" rows="10" placeholder="例如：今晚 8 点复习英语阅读" style="width:100%"></textarea>
+      <button class="btn" id="save" style="width:100%;margin-top:10px">保存</button>
+      <div class="muted" id="saveMsg" style="margin-top:8px"></div>
+    </aside>
+  </section>
+</main>
+
+<script>
+  if(!DPA.requireRole(['parent'], '../login.html')){ /* redirected */ }
+  const s = DPA.getSession();
+  document.getElementById('who').textContent = `账号：${s.username}（${s.role}）`;
+  document.getElementById('btnLogout').onclick = ()=>{ DPA.clearSession(); location.href='../login.html'; };
+
+  const key = 'dpa_parent_bind_'+s.userId;
+  const noteKey = 'dpa_parent_note_'+s.userId;
+  const childInput = document.getElementById('child');
+  const bindMsg = document.getElementById('bindMsg');
+
+  function load(){
+    childInput.value = localStorage.getItem(key) || '';
+    document.getElementById('note').value = localStorage.getItem(noteKey) || '';
+    refresh();
+  }
+
+  function refresh(){
+    const childUsername = (localStorage.getItem(key)||'').trim();
+    if(!childUsername){
+      bindMsg.textContent = '请先绑定孩子账号（演示：孩子用学生端登录后会创建账号）。';
+      document.getElementById('k1').textContent='-';
+      document.getElementById('k2').textContent='-';
+      document.getElementById('k3').textContent='-';
+      return;
+    }
+    const db = DPA.readDB();
+    const child = db.users.find(u=>u.username===childUsername);
+    if(!child){
+      bindMsg.textContent = '未找到该孩子账号：'+childUsername;
+      return;
+    }
+    bindMsg.textContent = '已绑定：'+childUsername;
+    const list = DPA.hwListForStudent(child.id);
+    const submitted = list.length;
+    const pending = list.filter(h=>h.status==='submitted').length;
+    const best = list.map(h=>h.score).filter(x=>x!==null && x!==undefined).reduce((a,b)=>Math.max(a,b), 0);
+    document.getElementById('k1').textContent = submitted;
+    document.getElementById('k2').textContent = pending;
+    document.getElementById('k3').textContent = (submitted? (best||'-') : '-');
+  }
+
+  document.getElementById('bind').onclick = ()=>{
+    localStorage.setItem(key, childInput.value.trim());
+    refresh();
+  };
+  document.getElementById('refresh').onclick = refresh;
+  document.getElementById('save').onclick = ()=>{
+    localStorage.setItem(noteKey, document.getElementById('note').value.slice(0,500));
+    document.getElementById('saveMsg').textContent = '已保存';
+  };
+
+  load();
+</script>
+</body>
+</html>

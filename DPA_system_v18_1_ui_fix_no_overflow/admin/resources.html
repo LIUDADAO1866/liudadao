@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>下发资源</title>
+<link rel="stylesheet" href="../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>下发资源</h1>
+          <div class="sub">轻量仪表盘</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../terminal/home.html" class="btn">管理客户端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+      
+<a href="./panel.html">面板</a>
+<a href="./homework.html">作业教室端</a>
+<a href="./garden.html">花园教师端</a>
+<a href="./resources.html" class="active">下发资源</a>
+<a href="./settings.html" >设置</a>
+
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-6">
+    <div class="hd"><h2>下发资源</h2><span class="pill">教师端上传</span></div>
+    <div class="bd">
+      <label class="small">标题</label>
+      <input id="rTitle" placeholder="例如：第3周学习资料"/>
+      <div style="height:10px"></div>
+      <label class="small">说明</label>
+      <textarea id="rDesc" placeholder="可写备注"></textarea>
+      <div style="height:10px"></div>
+      <label class="small">选择文件（演示：存到浏览器）</label>
+      <input id="rFile" type="file" multiple/>
+      <div class="small" style="margin-top:6px">建议单个文件 ≤ 2MB</div>
+      <div style="height:12px"></div>
+      <button class="primary" id="rAdd">发布</button>
+      <span class="small" id="rMsg" style="margin-left:8px"></span>
+    </div>
+  </section>
+  <section class="card col-6">
+    <div class="hd"><h2>已发布资源</h2><span class="pill">可删除</span></div>
+    <div class="bd"><div id="rList" class="list"></div></div>
+  </section>
+</div>
+
+</main>
+<script src="../logic/core.js"></script>
+<script src="../logic/app.js"></script>
+
+<script>
+(async function(){
+  if(!DPA.requireRole(["admin"], "./login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+
+  async function readFiles(fileList){
+    const arr=[];
+    const max=2*1024*1024;
+    for (const f of Array.from(fileList)){
+      if(f.size>max){ arr.push({name:f.name,type:f.type,size:f.size,skipped:true}); continue; }
+      const dataUrl = await new Promise((resolve)=>{
+        const fr=new FileReader();
+        fr.onload=()=>resolve(fr.result||"");
+        fr.onerror=()=>resolve("");
+        fr.readAsDataURL(f);
+      });
+      arr.push({name:f.name,type:f.type,size:f.size,dataUrl});
+    }
+    return arr;
+  }
+
+  function render(){
+    const list=DPA.resList();
+    const wrap=document.getElementById("rList");
+    if(list.length===0){ wrap.innerHTML='<div class="small">暂无资源</div>'; return; }
+    wrap.innerHTML=list.map(r=>`
+      <div class="itemRow">
+        <b>${esc(r.title||"(未命名)")}</b>
+        <div class="meta"><span class="pill">${fmtTime(r.createdAt)}</span><span class="pill">附件 ${r.files?.length||0}</span></div>
+        ${r.desc?`<div class="small" style="margin-top:8px">${esc(r.desc)}</div>`:""}
+        ${r.files?.length?`<div class="row" style="margin-top:10px;flex-wrap:wrap">${r.files.map(f=>{
+          const label=esc(f.name)+(f.skipped?"（已跳过）":"");
+          return `<span class="pill">📎 ${label}</span>`;
+        }).join("")}</div>`:""}
+        <div style="height:10px"></div>
+        <button data-del="${r.id}">删除</button>
+      </div>
+    `).join("");
+    wrap.querySelectorAll("button[data-del]").forEach(b=>{
+      b.addEventListener("click", ()=>{ DPA.resRemove(b.dataset.del); render(); });
+    });
+  }
+  render();
+
+  document.getElementById("rAdd").addEventListener("click", async ()=>{
+    const title=document.getElementById("rTitle").value.trim();
+    const desc=document.getElementById("rDesc").value.trim();
+    const files=await readFiles(document.getElementById("rFile").files||[]);
+    if(!title){ document.getElementById("rMsg").textContent="请填写标题"; return; }
+    DPA.resAdd({title,desc,files,by:s.username});
+    document.getElementById("rTitle").value="";
+    document.getElementById("rDesc").value="";
+    document.getElementById("rFile").value="";
+    document.getElementById("rMsg").textContent="已发布";
+    setTimeout(()=>document.getElementById("rMsg").textContent="",1200);
+    render();
+  });
+})();
+</script>
+
+</body>
+</html>

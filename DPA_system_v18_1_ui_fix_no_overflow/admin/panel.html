@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>管理端面板</title>
+<link rel="stylesheet" href="../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>管理端面板</h1>
+          <div class="sub">轻量仪表盘</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../terminal/home.html" class="btn">管理客户端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="./panel.html" class="active">面板</a>
+      <a href="./homework.html">作业教室端</a>
+      <a href="./garden.html">花园教师端</a>
+      <a href="./resources.html">下发资源</a>
+      <a href="./settings.html">设置</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-8">
+    <div class="hd"><h2>管理面板</h2><span class="pill">教师/管理员视角</span></div>
+    <div class="bd">
+      <div class="grid">
+        <a class="col-6" href="./homework.html" style="text-decoration:none">
+          <div class="tile"><div class="t">作业教室端</div><div class="d">查看所有作业 · 评分 · 评语 · 状态</div></div>
+        </a>
+        <a class="col-6" href="./garden.html" style="text-decoration:none">
+          <div class="tile"><div class="t">成长花园教师端</div><div class="d">查看排行 · 浏览学生动态</div></div>
+        </a>
+      </div>
+    </div>
+  </section>
+  <section class="card col-4">
+    <div class="hd"><h2>会话</h2></div>
+    <div class="bd">
+      <div class="kv">
+        <div class="item"><b>账号</b><span id="meName" class="small">-</span></div>
+        <div class="item"><b>角色</b><span id="meRole" class="small">-</span></div>
+      </div>
+      <div style="height:10px"></div>
+      <button id="logout" style="width:100%">退出登录</button>
+    </div>
+  </section>
+</div>
+
+</main>
+<script src="../logic/core.js"></script>
+<script src="../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireTerminal("../terminal/login.html")) return;
+  if(!DPA.requireRole(["admin"], "./login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+  document.getElementById("meName").textContent=s.username;
+  document.getElementById("meRole").textContent=s.role;
+  document.getElementById("logout").addEventListener("click", ()=>{DPA.clearSession(); location.href="./login.html";});
+})();
+</script>
+
+</body>
+</html>

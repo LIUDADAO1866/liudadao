@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>作业教室端</title>
+<link rel="stylesheet" href="../../../assets/app.css">
+
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>作业教室端</h1>
+          <div class="sub">仿“教师批改/学生视角切换”</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select data-theme-sel>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+          <option value="blue">蓝色</option>
+        </select>
+        <span class="badge" id="whoBadge">未登录</span>
+        <a href="../home.html" class="btn">返回教学端</a>
+      </div>
+    </div>
+    <nav class="tabs">
+  <a href="../home.html">首页</a>
+  <a href="./teaching.html">教学中心</a>
+  <a href="./homework_grade.html">作业批改</a>
+  <a href="./resources.html">教学资源</a>
+</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="grid">
+  <section class="card col-12">
+    <div class="hd">
+      <h2>作业教室端</h2>
+      <div class="row">
+        <span class="pill">视角</span>
+        <button id="viewAll" class="primary">教师端</button>
+        <button id="viewStudent">学生端视角</button>
+      </div>
+    </div>
+    <div class="bd"><div id="hwWrap"></div></div>
+  </section>
+</div>
+
+</main>
+<script src="../../../logic/core.js"></script>
+<script src="../../../logic/app.js"></script>
+
+<script>
+(function(){
+  if(!DPA.requireRole(["teacher"], "../../login.html")) return;
+
+  if(!DPA.requireRole(["teacher"], "../../login.html")) return;
+  const s=DPA.getSession();
+  document.getElementById("whoBadge").textContent=`已登录：${s.username}`;
+  let mode="teacher";
+  function renderTeacher(){
+    const list=DPA.hwListAll();
+    const wrap=document.getElementById("hwWrap");
+    if(list.length===0){ wrap.innerHTML='<div class="small">暂无作业提交</div>'; return; }
+    const db=DPA.readDB();
+    const nameOf=(id)=> (db.users.find(u=>u.id===id)?.username) || id;
+    wrap.innerHTML=`<div class="list">${list.map(h=>`
+      <div class="itemRow">
+        <b>${esc(h.title)}</b>
+        <div class="meta">
+          <span class="pill">学生：${esc(nameOf(h.studentId))}</span>
+          <span class="pill">状态：${esc(h.status)}</span>
+          <span class="pill">提交：${fmtTime(h.createdAt)}</span>
+          <span class="pill">更新：${fmtTime(h.updatedAt)}</span>
+        </div>
+        <div class="small" style="margin-top:8px">${esc(h.content||"")}</div>
+        <div class="row" style="margin-top:10px">
+          <input data-score="${h.id}" placeholder="评分(0-100)" value="${h.score===null?"":h.score}" style="max-width:160px"/>
+          <input data-note="${h.id}" placeholder="评语" value="${esc(h.teacherNote||"")}" style="flex:1"/>
+          <select data-status="${h.id}" style="max-width:180px">
+            ${["submitted","reviewed","need_fix"].map(st=>`<option value="${st}" ${h.status===st?"selected":""}>${st}</option>`).join("")}
+          </select>
+          <button data-save="${h.id}" class="primary">保存</button>
+        </div>
+      </div>`).join("")}</div>`;
+    wrap.querySelectorAll("button[data-save]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const id=btn.dataset.save;
+        const score=wrap.querySelector(`input[data-score="${id}"]`).value.trim();
+        const note=wrap.querySelector(`input[data-note="${id}"]`).value;
+        const status=wrap.querySelector(`select[data-status="${id}"]`).value;
+        DPA.hwGrade(id,{score,note,status});
+        renderTeacher();
+      });
+    });
+  }
+  function renderStudentView(){
+    const db=DPA.readDB();
+    const students=db.users.filter(u=>u.role==="student");
+    const wrap=document.getElementById("hwWrap");
+    if(students.length===0){ wrap.innerHTML='<div class="small">暂无学生账号</div>'; return; }
+    wrap.innerHTML=`
+      <div class="row"><span class="pill">选择学生</span>
+        <select id="stuSel" style="max-width:280px">${students.map(u=>`<option value="${u.id}">${esc(u.username)}</option>`).join("")}</select>
+        <span class="small">只读查看该学生提交</span>
+      </div>
+      <div style="height:10px"></div>
+      <div id="stuList" class="list"></div>`;
+    function draw(){
+      const sid=document.getElementById("stuSel").value;
+      const list=DPA.hwListForStudent(sid);
+      const box=document.getElementById("stuList");
+      box.innerHTML=list.length?list.map(h=>`
+        <div class="itemRow">
+          <b>${esc(h.title)}</b>
+          <div class="meta"><span class="pill">状态：${esc(h.status)}</span><span class="pill">评分：${h.score===null?"-":h.score}</span><span class="pill">${fmtTime(h.createdAt)}</span></div>
+          <div class="small" style="margin-top:8px">${esc(h.content||"")}</div>
+          ${h.teacherNote?`<div class="small" style="margin-top:8px"><b>老师评语：</b>${esc(h.teacherNote)}</div>`:""}
+        </div>`).join(""):'<div class="small">该学生暂无提交</div>';
+    }
+    document.getElementById("stuSel").addEventListener("change", draw);
+    draw();
+  }
+  function render(){
+    document.getElementById("viewAll").classList.toggle("primary", mode==="teacher");
+    document.getElementById("viewStudent").classList.toggle("primary", mode!=="teacher");
+    mode==="teacher"?renderTeacher():renderStudentView();
+  }
+  document.getElementById("viewAll").addEventListener("click", ()=>{mode="teacher";render();});
+  document.getElementById("viewStudent").addEventListener("click", ()=>{mode="student";render();});
+  render();
+})();
+</script>
+
+</body>
+</html>
